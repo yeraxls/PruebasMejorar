@@ -1,0 +1,32 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@{
+    ViewData["Title"] = "Personas con Strategy Pattern";
+}
+
+<div class="container mt-4">
+    <h2>@ViewData["Title"]</h2>
+
+    <!-- Botones para elegir estrategia -->
+    <div class="mb-3">
+        <button id="btnSetBubble" class="btn btn-primary">Usar BubbleSort</button>
+        <button id="btnSetInsertion" class="btn btn-secondary">Usar InsertionSort</button>
+        <button id="btnSetQuick" class="btn btn-success">Usar QuickSort</button>
+    </div>
+
+    <!-- Input para agregar personas -->
+    <div class="mb-3">
+        <input type="text" id="txtPersona" class="form-control" placeholder="Nombre de persona">
+        <button id="btnAgregar" class="btn btn-dark mt-2">Agregar Persona</button>
+    </div>
+
+    <!-- Listado -->
+    <ul id="listaPersonas" class="list-group"></ul>
+</div>
+
+@section Scripts {
+    <script src="~/js/strategy.js"></script>
+}

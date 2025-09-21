@@ -1,0 +1,217 @@
+﻿@{
+    ViewData["Title"] = "Observer Pattern - Personas y Empresas";
+}
+
+<h1>Observer Pattern</h1>
+<p>
+    En este ejemplo, al agregar una persona automáticamente se genera una empresa con el mismo nombre,
+    gracias al patrón <strong>Observer</strong> (suscripción a eventos).
+</p>
+
+<hr />
+
+<div style="display:flex; gap:50px;">
+    <!-- Personas -->
+    <div style="flex:1;">
+        <h2>👤 Personas</h2>
+        <button id="btnAgregarPersona">Agregar Persona</button>
+        <br /><br />
+        <input type="text" id="searchPerson" placeholder="Buscar persona..." />
+        <button id="btnSearchPersona">Buscar</button>
+        <ul id="listaPersonas"></ul>
+    </div>
+
+    <!-- Empresas -->
+    <div style="flex:1;">
+        <h2>🏢 Empresas</h2>
+        <p><em>Se crean automáticamente al añadir personas</em></p>
+        <br />
+        <input type="text" id="searchEmpresa" placeholder="Buscar empresa..." />
+        <button id="btnSearchEmpresa">Buscar</button>
+        <ul id="listaEmpresas"></ul>
+    </div>
+</div>
+
+<hr />
+
+@section Scripts {
+    <script>
+        // ===============================
+        // EventBus (Observer centralizado)
+        // ===============================
+        const EventBus = (function () {
+            const events = {};
+
+            function subscribe(event, callback) {
+                if (!events[event]) events[event] = [];
+                events[event].push(callback);
+            }
+
+            function publish(event, data) {
+                if (!events[event]) return;
+                events[event].forEach(callback => callback(data));
+            }
+
+            return {
+                subscribe,
+                publish
+            };
+        })();
+
+
+        // ===============================
+        // UtilsModule (ya conocido)
+        // ===============================
+        const UtilsModule = (function () {
+            function busquedaLineal(arr, valor) {
+                for (let i = 0; i < arr.length; i++) {
+                    if (arr[i] === valor) return i;
+                }
+                return -1;
+            }
+
+            function busquedaBinaria(arr, valor) {
+                let izquierda = 0, derecha = arr.length - 1;
+                while (izquierda <= derecha) {
+                    let medio = Math.floor((izquierda + derecha) / 2);
+                    if (arr[medio] === valor) return medio;
+                    if (arr[medio] < valor) izquierda = medio + 1;
+                    else derecha = medio - 1;
+                }
+                return -1;
+            }
+
+            function insertionSort(arr) {
+                const n = arr.length;
+                for (let i = 1; i < n; i++) {
+                    let key = arr[i];
+                    let j = i - 1;
+                    while (j >= 0 && arr[j] > key) {
+                        arr[j + 1] = arr[j];
+                        j--;
+                    }
+                    arr[j + 1] = key;
+                }
+                return arr;
+            }
+
+            function quickSort(arr) {
+                if (arr.length <= 1) return arr;
+                const pivot = arr[arr.length - 1];
+                const left = [], right = [];
+                for (let i = 0; i < arr.length - 1; i++) {
+                    if (arr[i] <= pivot) left.push(arr[i]);
+                    else right.push(arr[i]);
+                }
+                return [...quickSort(left), pivot, ...quickSort(right)];
+            }
+
+            function ordenar(arr) {
+                if (arr.length < 5) return insertionSort(arr);
+                return quickSort(arr);
+            }
+
+            function busqueda(arr, valor) {
+                if (arr.length < 5) return busquedaLineal(arr, valor);
+                return busquedaBinaria(arr, valor);
+            }
+
+            return { ordenar, busqueda };
+        })();
+
+
+        // ===============================
+        // PersonasModule
+        // ===============================
+        const PersonasModule = (function () {
+            let personas = [];
+
+            function agregarPersona(nombre) {
+                personas.push(nombre);
+                personas = UtilsModule.ordenar(personas);
+                render();
+                EventBus.publish("personaAgregada", nombre); // 🔔 notifica
+            }
+
+            function listar() {
+                return personas;
+            }
+
+            function buscar(nombre) {
+                const index = UtilsModule.busqueda(personas, nombre);
+                return index >= 0 ? personas[index] : "No encontrada";
+            }
+
+            function render() {
+                const lista = document.getElementById("listaPersonas");
+                lista.innerHTML = "";
+                personas.forEach(p => {
+                    const li = document.createElement("li");
+                    li.textContent = p;
+                    lista.appendChild(li);
+                });
+            }
+
+            return { agregar: agregarPersona, listar, buscar };
+        })();
+
+
+        // ===============================
+        // EmpresasModule
+        // ===============================
+        const EmpresasModule = (function () {
+            let empresas = [];
+
+            function agregarEmpresa(nombre) {
+                empresas.push(nombre);
+                empresas = UtilsModule.ordenar(empresas);
+                render();
+            }
+
+            function listar() {
+                return empresas;
+            }
+
+            function buscar(nombre) {
+                const index = UtilsModule.busqueda(empresas, nombre);
+                return index >= 0 ? empresas[index] : "No encontrada";
+            }
+
+            function render() {
+                const lista = document.getElementById("listaEmpresas");
+                lista.innerHTML = "";
+                empresas.forEach(e => {
+                    const li = document.createElement("li");
+                    li.textContent = e;
+                    lista.appendChild(li);
+                });
+            }
+
+            // 🔔 Suscripción al evento
+            EventBus.subscribe("personaAgregada", (nombrePersona) => {
+                agregarEmpresa("Empresa de " + nombrePersona);
+            });
+
+            return { agregar: agregarEmpresa, listar, buscar };
+        })();
+
+
+        // ===============================
+        // Eventos de la UI
+        // ===============================
+        document.getElementById("btnAgregarPersona").addEventListener("click", function () {
+            const nombre = "Persona " + (PersonasModule.listar().length + 1);
+            PersonasModule.agregar(nombre);
+        });
+
+        document.getElementById("btnSearchPersona").addEventListener("click", function () {
+            const nombre = document.getElementById("searchPerson").value;
+            alert(PersonasModule.buscar(nombre));
+        });
+
+        document.getElementById("btnSearchEmpresa").addEventListener("click", function () {
+            const nombre = document.getElementById("searchEmpresa").value;
+            alert(EmpresasModule.buscar(nombre));
+        });
+    </script>
+}

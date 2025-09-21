@@ -1,0 +1,316 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+<h1>Module Pattern + Factory + Singleton</h1>
+
+<h2>Personas</h2>
+<button id="btnAgregarPersona">Agregar Persona</button>
+<ul id="listaPersonas"></ul>
+
+<button id="btnSearchPersona">Buscar Persona</button>
+<input type="text" id="searchPerson" />
+
+<h2>Empresas</h2>
+<button id="btnAgregarEmpresa">Agregar Empresa</button>
+<ul id="listaEmpresas"></ul>
+
+<button id="btnSearchEmpresa">Buscar Empresa</button>
+<input type="text" id="searchEmpresa" />
+
+@section Scripts {
+    <script>
+        // ===============================
+        // UtilsModule (funciones genéricas)
+        // ===============================
+        const UtilsModule = (function () {
+            // Búsqueda lineal
+            function busquedaLineal(arr, valor) {
+                for (let i = 0; i < arr.length; i++) {
+                    if (arr[i] === valor) return i;
+                }
+                return -1;
+            }
+
+            // Búsqueda binaria
+            function busquedaBinaria(arr, valor) {
+                let izquierda = 0;
+                let derecha = arr.length - 1;
+
+                while (izquierda <= derecha) {
+                    let medio = Math.floor((izquierda + derecha) / 2);
+                    if (arr[medio] === valor) return medio;
+                    if (arr[medio] < valor) izquierda = medio + 1;
+                    else derecha = medio - 1;
+                }
+                return -1;
+            }
+
+            function insertionSort(arr) {
+                const n = arr.length;
+                for (let i = 1; i < n; i++) {
+                    let key = arr[i];
+                    let j = i - 1;
+
+                    // mover todos los elementos mayores que key a la derecha
+                    while (j >= 0 && arr[j] > key) {
+                        arr[j + 1] = arr[j];
+                        j--;
+                    }
+
+                    // insertar key en su lugar correcto
+                    arr[j + 1] = key;
+                }
+                return arr; // ordena in-place
+            }
+
+
+
+            // Ordenación burbuja
+            function ordenarBurbuja(arr) {
+                let copia = [...arr]; // no tocar array original
+                let n = copia.length;
+                let intercambiado;
+                do {
+                    intercambiado = false;
+                    for (let i = 0; i < n - 1; i++) {
+                        if (copia[i] > copia[i + 1]) {
+                            let temp = copia[i];
+                            copia[i] = copia[i + 1];
+                            copia[i + 1] = temp;
+                            intercambiado = true;
+                        }
+                    }
+                } while (intercambiado);
+                return copia;
+            }
+            // QuickSort
+            function quickSort(arr) {
+                if (arr.length <= 1) return arr;
+
+                const pivot = arr[arr.length - 1];
+                const left = [];
+                const right = [];
+
+                for (let i = 0; i < arr.length - 1; i++) {
+                    if (arr[i] <= pivot) left.push(arr[i]);
+                    else right.push(arr[i]);
+                }
+
+                return [...quickSort(left), pivot, ...quickSort(right)];
+            }
+            function ordenar(arr) {
+                if (arr.length < 5)
+                    return ordenarBurbuja(arr)
+                else if (arr.length < 10) return insertionSort(arr)
+                return quickSort(arr)
+            }
+
+            // Selección híbrida
+            function busqueda(arr, valor) {
+                if (arr.length < 5) {
+                    return busquedaLineal(arr, valor);
+                }
+                return busquedaBinaria(arr, valor);
+            }
+
+            return {
+                busqueda,
+                ordenar
+            };
+        })();
+
+        // ===============================
+        // Factories
+        // ===============================
+        const PersonaFactory = (function () {
+            return {
+                create: function (nombre, edad = 30, email = "") {
+                    return { nombre, edad, email };
+                }
+            };
+        })();
+
+        const EmpresaFactory = (function () {
+            return {
+                create: function (nombre, industria = "General", empleados = 0) {
+                    return { nombre, industria, empleados };
+                }
+            };
+        })();
+
+        // ===============================
+        // Singleton Config
+        // ===============================
+        const ConfigSingleton = (function () {
+            let instance;
+            function createInstance() {
+                let config = JSON.parse(sessionStorage.getItem('config')) || {
+                    apiUrl: "https://api.miapp.com",
+                    usuarioActual: null
+                };
+                return config;
+            }
+            return {
+                getInstance: function () {
+                    if (!instance) instance = createInstance();
+                    return instance;
+                },
+                save: function () {
+                    sessionStorage.setItem('config', JSON.stringify(instance));
+                }
+            };
+        })();
+        ///
+        // FACADE PATTERN
+        ///
+        // ===============================
+        // Facade
+        // ===============================
+        const AppFacade = (function (Personas, Empresas) {
+
+            function agregarPersona(nombre) {
+                if (!nombre || nombre.trim() === "") {
+                    console.warn("❌ [VALIDACIÓN] No se puede agregar una persona sin nombre.");
+                    return "Error: nombre inválido";
+                }
+
+                console.log("✅ [LOG] Agregando persona:", nombre);
+                return Personas.agregar(nombre);
+            }
+
+            function buscarPersona(nombre) {
+                console.log("🔍 [LOG] Buscando persona:", nombre);
+                return Personas.buscar(nombre);
+            }
+
+            function listarPersonas() {
+                console.log("📋 [LOG] Listando personas");
+                return Personas.listar();
+            }
+
+            function agregarEmpresa(nombre) {
+                if (!nombre || nombre.trim() === "") {
+                    console.warn("❌ [VALIDACIÓN] No se puede agregar una empresa sin nombre.");
+                    return "Error: nombre inválido";
+                }
+
+                console.log("✅ [LOG] Agregando empresa:", nombre);
+                return Empresas.agregar(nombre);
+            }
+
+            function buscarEmpresa(nombre) {
+                console.log("🔍 [LOG] Buscando empresa:", nombre);
+                return Empresas.buscar(nombre);
+            }
+
+            function listarEmpresas() {
+                console.log("📋 [LOG] Listando empresas");
+                return Empresas.listar();
+            }
+
+            // Interfaz pública
+            return {
+                agregarPersona,
+                buscarPersona,
+                listarPersonas,
+                agregarEmpresa,
+                buscarEmpresa,
+                listarEmpresas
+            };
+
+        })(PersonasModule, EmpresasModule);
+
+
+
+        // ===============================
+        // Módulo Personas
+        // ===============================
+        const PersonasModule = (function () {
+            let personas = [];
+
+            function agregarPersona(nombre) {
+                const persona = PersonaFactory.create(nombre);
+                personas.push(persona);
+                personas = UtilsModule.ordenar(personas.map(p => p.nombre)).map(n => personas.find(p => p.nombre === n));
+                render();
+            }
+
+            function listarPersonas() { return personas; }
+
+            function buscarPersona(nombre) {
+                const index = UtilsModule.busqueda(personas.map(p => p.nombre), nombre);
+                return index >= 0 ? personas[index] : "No encontrada";
+            }
+
+            function render() {
+                const lista = document.getElementById("listaPersonas");
+                lista.innerHTML = "";
+                personas.forEach(p => {
+                    const li = document.createElement("li");
+                    li.textContent = `${p.nombre} (Edad: ${p.edad}, Email: ${p.email})`;
+                    lista.appendChild(li);
+                });
+            }
+
+            return { agregar: agregarPersona, listar: listarPersonas, buscar: buscarPersona };
+        })();
+
+        // ===============================
+        // Módulo Empresas
+        // ===============================
+        const EmpresasModule = (function () {
+            let empresas = [];
+
+            function agregarEmpresa(nombre) {
+                const empresa = EmpresaFactory.create(nombre);
+                empresas.push(empresa);
+                empresas = UtilsModule.ordenar(empresas.map(e => e.nombre)).map(n => empresas.find(e => e.nombre === n));
+                render();
+            }
+
+            function listarEmpresas() { return empresas; }
+
+            function buscarEmpresa(nombre) {
+                const index = UtilsModule.busqueda(empresas.map(e => e.nombre), nombre);
+                return index >= 0 ? empresas[index] : "No encontrada";
+            }
+
+            function render() {
+                const lista = document.getElementById("listaEmpresas");
+                lista.innerHTML = "";
+                empresas.forEach(e => {
+                    const li = document.createElement("li");
+                    li.textContent = `${e.nombre} (Industria: ${e.industria}, Empleados: ${e.empleados})`;
+                    lista.appendChild(li);
+                });
+            }
+
+            return { agregar: agregarEmpresa, listar: listarEmpresas, buscar: buscarEmpresa };
+        })();
+
+        // ===============================
+        // Eventos
+        // ===============================
+        document.getElementById("btnAgregarPersona").addEventListener("click", function () {
+            const nombre = "Persona " + (PersonasModule.listar().length + 1);
+            PersonasModule.agregar(nombre);
+        });
+
+        document.getElementById("btnAgregarEmpresa").addEventListener("click", function () {
+            const nombre = "Empresa " + (EmpresasModule.listar().length + 1);
+            EmpresasModule.agregar(nombre);
+        });
+
+        document.getElementById("btnSearchPersona").addEventListener("click", function () {
+            let persona = document.getElementById("searchPerson").value;
+            let resultado = PersonasModule.buscar(persona);
+            alert(typeof resultado === "string" ? resultado : `${resultado.nombre} (Edad: ${resultado.edad})`);
+        });
+
+        document.getElementById("btnSearchEmpresa").addEventListener("click", function () {
+            let empresa = document.getElementById("searchEmpresa").value;
+            let resultado = EmpresasModule.buscar(empresa);
+            alert(typeof resultado === "string" ? resultado : `${resultado.nombre} (Industria: ${resultado.industria})`);
+        });
+    </script>
+}

@@ -1,0 +1,21 @@
+﻿@{
+    ViewData["Title"] = "Decorator Pattern";
+}
+<h1>Patrón Decorator</h1>
+
+<p>
+    Aquí vamos a ver cómo se pueden añadir responsabilidades (logging, validaciones, etc.)
+    a los módulos sin modificar el código original.
+</p>
+
+<h2>Personas con Decorator</h2>
+<input type="text" id="nombrePersona" placeholder="Nombre de persona" />
+<button id="btnAgregarPersona">Agregar Persona</button>
+<ul id="listaPersonas"></ul>
+
+<h2>Logs</h2>
+<ul id="logEventos"></ul>
+
+@section Scripts {
+    <script src="~/js/DecoratorDemo.js"></script>
+}
